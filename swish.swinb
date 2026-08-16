@@ -1,0 +1,142 @@
+<div class="notebook">
+
+<div class="nb-cell program" name="p2">
+% ---------------------------------------
+% Main function to interact with user
+% ---------------------------------------
+ask_user :-
+    write('Enter starting city (e.g., new_york): '),
+    read(From),
+    write('Enter destination city (e.g., los_angeles): '),
+    read(To),
+    fastest_path(From, To, Fastest),
+    write('Fastest path: '), nl,
+    display_path(Fastest), nl,
+    optimal_cost_path(From, To, Optimal),
+    write('Optimal cost path: '), nl,
+    display_path(Optimal), nl.
+
+% ---------------------------------------
+% Path definition with cost and time
+% ---------------------------------------
+path(new_york, chicago, 100, 6).
+path(new_york, atlanta, 300, 2).         
+path(chicago, los_angeles, 500, 4).    
+path(chicago, dallas, 200, 5).           
+path(atlanta, dallas, 100, 7).          
+path(dallas, los_angeles, 250, 4).       
+path(atlanta, miami, 150, 4).
+path(miami, houston, 200, 4).
+path(houston, los_angeles, 600, 3).      
+path(houston, denver, 200, 5).
+path(denver, seattle, 400, 5).
+path(seattle, san_francisco, 150, 2).
+path(los_angeles, san_francisco, 180, 2).
+path(chicago, denver, 250, 4).
+path(atlanta, washington_dc, 130, 3).
+path(washington_dc, new_york, 120, 3).
+
+
+
+% ---------------------------------------
+% Make paths undirected (two-way paths)
+% ---------------------------------------
+travel_path(X, Y, C, T) :- path(X, Y, C, T).
+travel_path(X, Y, C, T) :- path(Y, X, C, T).
+
+% ---------------------------------------
+% Custom member/2
+% ---------------------------------------
+my_member(X, [X|_]).
+my_member(X, [_|T]) :- my_member(X, T).
+
+% ---------------------------------------
+% Custom reverse/2
+% ---------------------------------------
+my_reverse(List, Reversed) :-
+    reverse_helper(List, [], Reversed).
+
+reverse_helper([], Acc, Acc).
+reverse_helper([H|T], Acc, Reversed) :-
+    reverse_helper(T, [H|Acc], Reversed).
+
+% ---------------------------------------
+% Recursive pathfinding with backtracking
+% ---------------------------------------
+travel(From, To, Visited, [To|Visited], Cost, Time) :-
+    travel_path(From, To, C, T),
+    \+ my_member(To, Visited),
+    Cost is C,
+    Time is T.
+
+travel(From, To, Visited, Path, TotalCost, TotalTime) :-
+    travel_path(From, Mid, C, T),
+    Mid \= To,
+    \+ my_member(Mid, Visited),
+    travel(Mid, To, [Mid|Visited], Path, CostRest, TimeRest),
+    TotalCost is C + CostRest,
+    TotalTime is T + TimeRest.
+
+% ---------------------------------------
+% Public predicate to find a single path with cost/time
+% ---------------------------------------
+find_path_with_cost_time(From, To, Path, Cost, Time) :-
+    travel(From, To, [From], RevPath, Cost, Time),
+    my_reverse(RevPath, Path).
+
+% ---------------------------------------
+% Collect all paths with their cost/time
+% ---------------------------------------
+find_all_paths(From, To, AllPaths) :-
+    findall(path(P, C, T), find_path_with_cost_time(From, To, P, C, T), AllPaths).
+
+% ---------------------------------------
+% Recursive minimum-time path selector
+% ---------------------------------------
+min_time_path([P], P).
+
+min_time_path([path(P1, C1, T1)|Rest], Min) :-
+    min_time_path(Rest, path(P2, C2, T2)),
+    ( T1 =&lt; T2 -&gt;
+        Min = path(P1, C1, T1)
+    ;
+        Min = path(P2, C2, T2)
+    ).
+
+% ---------------------------------------
+% Public predicate to get least time path
+% ---------------------------------------
+fastest_path(From, To, MinPath) :-
+    find_all_paths(From, To, AllPaths),
+    min_time_path(AllPaths, MinPath).
+
+% ---------------------------------------
+% Recursive minimum-cost path selector
+% ---------------------------------------
+min_cost_path([P], P).
+
+min_cost_path([path(P1, C1, T1)|Rest], Min) :-
+    min_cost_path(Rest, path(P2, C2, T2)),
+    ( C1 =&lt; C2 -&gt;
+        Min = path(P1, C1, T1)
+    ;
+        Min = path(P2, C2, T2)
+    ).
+
+% ---------------------------------------
+% Public predicate to get least cost path
+% ---------------------------------------
+optimal_cost_path(From, To, MinPath) :-
+    find_all_paths(From, To, AllPaths),
+    min_cost_path(AllPaths, MinPath).
+
+% ---------------------------------------
+% Display path information
+% ---------------------------------------
+display_path(path(P, C, T)) :-
+    write('Path: '), write(P), nl,
+    write('Cost: $'), write(C), nl,
+    write('Time: '), write(T), write(' hours'), nl.
+</div>
+
+</div>
